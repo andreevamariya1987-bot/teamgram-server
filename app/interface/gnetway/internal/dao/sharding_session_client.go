@@ -111,6 +111,29 @@ func (sess *ShardingSessionClient) watch(c zrpc.RpcClientConf) {
 	update()
 }
 
+var (
+	fallbackOnce sync.Once
+	fallbackCli  sessionclient.SessionClient
+)
+
+// fallbackSession connects directly to the local session service when the
+// etcd-based ring is empty (KayzoGram fix for single-host docker setups).
+func fallbackSession() sessionclient.SessionClient {
+	fallbackOnce.Do(func() {
+		cli, err := zrpc.NewClient(zrpc.RpcClientConf{
+			Endpoints: []string{"127.0.0.1:20120"},
+			NonBlock:  true,
+			Timeout:   30000,
+		})
+		if err != nil {
+			logx.Errorf("fallbackSession NewClient error: %v", err)
+			return
+		}
+		fallbackCli = sessionclient.NewSessionClient(cli)
+	})
+	return fallbackCli
+}
+
 func (sess *ShardingSessionClient) InvokeByKey(key string, cb func(client sessionclient.SessionClient) (err error)) error {
 	if cb == nil {
 		return nil
@@ -120,6 +143,9 @@ func (sess *ShardingSessionClient) InvokeByKey(key string, cb func(client sessio
 	val, ok := sess.dispatcher.Get(key)
 	if !ok {
 		sess.mu.RUnlock()
+		if fb := fallbackSession(); fb != nil {
+			return cb(fb)
+		}
 		return ErrSessionNotFound
 	}
 
@@ -128,6 +154,9 @@ func (sess *ShardingSessionClient) InvokeByKey(key string, cb func(client sessio
 	sess.mu.RUnlock()
 
 	if !ok {
+		if fb := fallbackSession(); fb != nil {
+			return cb(fb)
+		}
 		return ErrSessionNotFound
 	}
 
@@ -177,6 +206,9 @@ func (sess *ShardingSessionClient) InvokeByKey(key string, cb func(client sessio
 	newVal, ok := sess.dispatcher.Get(key)
 	if !ok {
 		sess.mu.RUnlock()
+		if fb := fallbackSession(); fb != nil {
+			return cb(fb)
+		}
 		return ErrSessionNotFound
 	}
 	newNode := newVal.(string)
@@ -184,6 +216,9 @@ func (sess *ShardingSessionClient) InvokeByKey(key string, cb func(client sessio
 	sess.mu.RUnlock()
 
 	if !ok {
+		if fb := fallbackSession(); fb != nil {
+			return cb(fb)
+		}
 		return ErrSessionNotFound
 	}
 
