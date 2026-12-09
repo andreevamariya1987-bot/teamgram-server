@@ -86,6 +86,11 @@ func CheckAndGetPhoneNumber(number string) (phoneNumber string, err error) {
 		pNumber *phoneNumberHelper
 	)
 
+	// KayzoGram +999 / +888
+	if d := strings.TrimPrefix(strings.ReplaceAll(number, " ", ""), "+"); len(d) == 11 && (strings.HasPrefix(d, "999") || strings.HasPrefix(d, "888")) {
+		return d, nil
+	}
+
 	pNumber, err = MakePhoneNumberHelper(number, "")
 	if err != nil {
 		return
