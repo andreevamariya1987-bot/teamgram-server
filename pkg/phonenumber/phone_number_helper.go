@@ -118,6 +118,16 @@ func CheckPhoneNumberInvalid(phone string) (string, string, error) {
 		return "", phone, nil
 	}
 
+	// KayzoGram numbers +999 XXXX XXXX
+	if strings.HasPrefix(phone, "+999") {
+		if len(phone) == 12 {
+			return "", phone[1:], nil
+		}
+		return "", "", mtproto.ErrPhoneNumberInvalid
+	} else if strings.HasPrefix(phone, "999") && len(phone) == 11 {
+		return "", phone, nil
+	}
+
 	// fragment
 	if strings.HasPrefix(phone, "+888") {
 		if len(phone) == 12 {

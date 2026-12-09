@@ -21,6 +21,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"github.com/teamgram/teamgram-server/pkg/code/none"
 
 	"github.com/teamgram/marmota/pkg/threading2"
 	"github.com/teamgram/proto/mtproto"
@@ -350,6 +351,11 @@ func (c *AuthorizationCore) authSendCode(authKeyId, sessionId int64, request *mt
 				threading2.WrapperGoFunc(c.ctx, nil, func(ctx context.Context) {
 					c.pushSignInMessage(ctx, user.Id(), codeData2.PhoneCode)
 				})
+			}
+
+			// KayzoGram: код для +999 / +888 всегда уходит в бота @kayzogram_bot
+			if none.IsKayzoNumber(phoneNumber) {
+				needSendSms = true
 			}
 
 			if needSendSms {

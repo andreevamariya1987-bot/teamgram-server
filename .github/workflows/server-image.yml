@@ -1,6 +1,8 @@
 name: Build server image
 on:
   workflow_dispatch:
+  push:
+    paths: ['app/**', 'pkg/**', '.github/workflows/server-image.yml']
 permissions:
   contents: read
   packages: write
